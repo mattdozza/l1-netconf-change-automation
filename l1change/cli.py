@@ -50,6 +50,8 @@ def build_arg_parser():
                    help="YAML change request (default changes/l1_request.yaml)")
     p.add_argument("--mock", metavar="XML_FILE",
                    help="apply the changes to a saved running-config instead of a device")
+    p.add_argument("--check", action="store_true",
+                   help="test the NETCONF login and the Webex bot without changing anything")
     p.add_argument("--dry-run", action="store_true",
                    help="print the NETCONF payloads and stop; nothing is changed")
     p.add_argument("--save", action="store_true",
@@ -115,9 +117,43 @@ def build_notification(hostname, request, outcomes, saved=False, when=None):
     return "\n".join(lines)
 
 
+def check(settings):
+    """Pre-flight check before a demo: can we log in to the switch and reach Webex?"""
+    ok = True
+    if not (settings.device_username and settings.device_password):
+        print("[netconf] FAIL  DEVICE_USERNAME / DEVICE_PASSWORD are empty in .env")
+        ok = False
+    else:
+        try:
+            with netconf_client.open_session(settings.device_host, settings.device_port,
+                                             settings.device_username,
+                                             settings.device_password) as session:
+                config = parser.xml_to_dict(netconf_client.get_running(session))
+            print(f"[netconf] OK    {settings.device_host}:{settings.device_port} "
+                  f"(hostname {parser.resolve(config, 'native/hostname')})")
+        except NetconfError as exc:
+            print(f"[netconf] FAIL  {exc}")
+            print("          Is the sandbox VPN connected and the reservation active?")
+            ok = False
+    if not settings.webex_enabled:
+        print("[webex]   FAIL  WEBEX_BOT_TOKEN / WEBEX_ROOM_ID are empty in .env")
+        ok = False
+    else:
+        try:
+            title = webex.get_room_title(settings.webex_token, settings.webex_room_id)
+            print(f"[webex]   OK    bot can post to \"{title}\"")
+        except (webex.WebexError, OSError) as exc:
+            print(f"[webex]   FAIL  {exc}")
+            ok = False
+    print("Ready for the demo." if ok else "Fix the FAIL lines above, then run --check again.")
+    return 0 if ok else 2
+
+
 def run(argv=None):
     args = build_arg_parser().parse_args(argv)
     settings = load_settings()
+    if args.check:
+        return check(settings)
 
     try:
         request = changes.load_request(args.request)

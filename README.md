@@ -91,6 +91,7 @@ cp .env.example .env    # then fill in device and Webex values
 ```
 
 ```bash
+python -m l1change --check                                           # test switch login and Webex, change nothing
 python -m l1change --dry-run                                         # show the NETCONF payloads only
 python -m l1change                                                   # apply to the switch, notify Webex
 python -m l1change --request changes/l1_request_revert.yaml          # undo the changes
@@ -100,13 +101,14 @@ python -m l1change --mock samples/running_config.xml --no-alert      # offline, 
 | Option | Purpose |
 | --- | --- |
 | `--request FILE` | Change request to apply (default `changes/l1_request.yaml`) |
+| `--check` | Test the NETCONF login and the Webex bot; changes nothing and sends nothing |
 | `--dry-run` | Print the `<edit-config>` payloads and stop |
 | `--mock FILE` | Apply the changes to a saved running-config instead of the device |
 | `--save` | Copy running-config to startup-config (`cisco-ia:save-config`) after every change verifies |
 | `--no-alert` | Do not post to Webex Teams |
 | `--output DIR` | Folder for snapshots and the change report (default `output/`) |
 
-Exit codes: `0` every change verified · `1` a change failed or did not verify · `2` error (bad request file, device unreachable).
+Exit codes: `0` every change verified (or `--check` passed) · `1` a change failed or did not verify · `2` error (bad request file, device unreachable).
 
 ## Guardrails
 
@@ -127,6 +129,7 @@ Exit codes: `0` every change verified · `1` a change failed or did not verify �
 
 Target: DevNet **Catalyst 9300** on-demand sandbox (IOS XE), `10.10.20.181:830` over the sandbox VPN.
 
+0. Connect the sandbox VPN, put the switch login in `.env`, and run `python -m l1change --check` until it prints `Ready for the demo.`
 1. `python -m l1change --dry-run` to show the YANG payloads.
 2. `python -m l1change` to show the before config, the three edits, the verification, the after config with the diff, and the message in Webex.
 3. `python -m l1change --request changes/l1_request_revert.yaml` to put the switch back.
@@ -158,6 +161,10 @@ samples/            saved NETCONF reply for the mock device
 tests/              unit tests
 Jenkinsfile         CI/CD pipeline
 ```
+
+## Presentation
+
+See [docs/presentation-outline.md](docs/presentation-outline.md) for the video outline.
 
 ## Team
 

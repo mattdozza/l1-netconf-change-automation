@@ -3,6 +3,7 @@
 import requests
 
 WEBEX_MESSAGES_URL = "https://webexapis.com/v1/messages"
+WEBEX_ROOMS_URL = "https://webexapis.com/v1/rooms"
 
 
 class WebexError(Exception):
@@ -20,3 +21,12 @@ def send_message(token, room_id, markdown, timeout=15):
     if not response.ok:
         raise WebexError(f"Webex API returned {response.status_code}: {response.text[:200]}")
     return response.json().get("id")
+
+
+def get_room_title(token, room_id, timeout=15):
+    """Read the room the bot will post to (checks the token and room id; sends nothing)."""
+    response = requests.get(f"{WEBEX_ROOMS_URL}/{room_id}",
+                            headers={"Authorization": f"Bearer {token}"}, timeout=timeout)
+    if not response.ok:
+        raise WebexError(f"Webex API returned {response.status_code}: {response.text[:200]}")
+    return response.json().get("title")

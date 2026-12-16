@@ -137,7 +137,8 @@ class WorkflowTests(unittest.TestCase):
 
     def run_change(self, *args, token="", room=""):
         argv = ["--output", self.out, *args]
-        cfg = Settings("host", 830, "u", "p", token, room)
+        user = "" if "--check" in args else "u"
+        cfg = Settings("host", 830, user, user, token, room)
         with mock.patch("l1change.cli.load_settings", return_value=cfg), \
                 redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
             code = cli.run(argv)
@@ -174,6 +175,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("<description>ACME Corp - Floor 3 - Desk 12</description>", out)
         self.assertEqual(os.listdir(self.out), [])
+
+    def test_check_reports_missing_login(self):
+        with mock.patch("l1change.webex.get_room_title", return_value="Level 1 Support"):
+            code, out = self.run_change("--check", token="t", room="r")
+        self.assertEqual(code, 2)
+        self.assertIn('bot can post to "Level 1 Support"', out)
+        self.assertIn("DEVICE_USERNAME", out)
 
     def test_bad_request_exits_two(self):
         code, _ = self.run_change("--request", "missing.yaml", "--mock", SAMPLE)
