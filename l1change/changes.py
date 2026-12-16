@@ -12,7 +12,7 @@ A request file (YAML) lists the changes in the order they are applied:
     requested_by: L1 SE
     changes:
       - type: interface_description
-        interface: TenGigabitEthernet1/0/1
+        interface: GigabitEthernet1/0/1
         description: ACME Corp - Floor 3 - Desk 12
 """
 
@@ -84,8 +84,17 @@ def _check_interface(name, allow_protected=False):
         raise ChangeError(f"{name} is protected (management/router ID); escalate to L2")
 
 
-def build_interface_description(interface, description):
+def build_interface_description(interface, description=None, delete=False):
     _check_interface(interface)
+    if delete:
+        payload = _config(
+            f'<interfaces xmlns="{IF_NS}" xmlns:nc="{NC_NS}"><interface>'
+            f"<name>{escape(interface)}</name>"
+            f'<description nc:operation="remove"/>'
+            f"</interface></interfaces>"
+        )
+        return Change("interface_description", {"interface": interface, "delete": True},
+                      f"Remove the description of {interface}", "ietf-interfaces", payload)
     description = str(description or "").strip()
     if not description or len(description) > MAX_DESCRIPTION:
         raise ChangeError(f"description must be 1-{MAX_DESCRIPTION} characters")
@@ -133,7 +142,14 @@ def build_loopback(interface, ip=None, netmask="255.255.255.255", description=""
                   f"Create {interface} with {ip} {netmask}", "ietf-interfaces + ietf-ip", payload)
 
 
-def build_banner(text):
+def build_banner(text=None, delete=False):
+    if delete:
+        payload = _config(
+            f'<native xmlns="{NATIVE_NS}" xmlns:nc="{NC_NS}"><banner>'
+            f'<motd nc:operation="remove"/></banner></native>'
+        )
+        return Change("banner", {"delete": True}, "Remove the MOTD banner",
+                      "Cisco-IOS-XE-native", payload)
     text = str(text or "").strip()
     if not text or "^" in text:
         raise ChangeError("banner text must be non-empty and must not contain '^'")
@@ -152,13 +168,14 @@ def build_change(spec):
     kind = spec["type"]
     try:
         if kind == "interface_description":
-            return build_interface_description(spec["interface"], spec["description"])
+            return build_interface_description(spec["interface"], spec.get("description"),
+                                               bool(spec.get("delete")))
         if kind == "loopback":
             return build_loopback(spec["interface"], spec.get("ip"),
                                   spec.get("netmask", "255.255.255.255"),
                                   spec.get("description", ""), bool(spec.get("delete")))
         if kind == "banner":
-            return build_banner(spec["text"])
+            return build_banner(spec.get("text"), bool(spec.get("delete")))
     except KeyError as exc:
         raise ChangeError(f"change '{kind}' is missing the field {exc}") from exc
     raise ChangeError(f"unknown change type '{kind}'")
@@ -183,6 +200,8 @@ def verify(change, config):
     intf = f"interfaces/interface[name={p.get('interface')}]"
     if change.type == "interface_description":
         found = parser.resolve(config, intf + "/description")
+        if p.get("delete"):
+            return not found, found or "absent"
         return found == p["description"], found
     if change.type == "loopback":
         if p.get("delete"):
@@ -192,5 +211,7 @@ def verify(change, config):
         return found == p["ip"], found
     if change.type == "banner":
         found = parser.resolve(config, "native/banner/motd/banner")
+        if p.get("delete"):
+            return not found, found or "absent"
         return found is not None and p["text"] in found, found
     return False, None

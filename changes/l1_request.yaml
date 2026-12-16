@@ -11,7 +11,7 @@ ticket: INC-1042
 requested_by: L1 SE Crizza Malang
 changes:
   - type: interface_description
-    interface: TenGigabitEthernet1/0/1
+    interface: GigabitEthernet1/0/1
     description: ACME Corp - Floor 3 - Desk 12
 
   - type: loopback

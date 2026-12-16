@@ -27,7 +27,7 @@ def read(path):
 
 class PayloadTests(unittest.TestCase):
     def test_description_payload_uses_ietf_interfaces(self):
-        c = changes.build_interface_description("TenGigabitEthernet1/0/1", "Desk <12> & co")
+        c = changes.build_interface_description("GigabitEthernet1/0/1", "Desk <12> & co")
         root = ET.fromstring(c.payload)
         self.assertEqual(root.tag, f"{{{changes.NC_NS}}}config")
         intf = root.find(f"{{{changes.IF_NS}}}interfaces/{{{changes.IF_NS}}}interface")
@@ -55,9 +55,9 @@ class PayloadTests(unittest.TestCase):
         bad = [
             lambda: changes.build_interface_description("GigabitEthernet0/0", "x"),
             lambda: changes.build_interface_description("Te1/0/1; reload", "x"),
-            lambda: changes.build_interface_description("TenGigabitEthernet1/0/1", ""),
+            lambda: changes.build_interface_description("GigabitEthernet1/0/1", ""),
             lambda: changes.build_loopback("Loopback0", "10.0.0.1"),
-            lambda: changes.build_loopback("TenGigabitEthernet1/0/1", "10.0.0.1"),
+            lambda: changes.build_loopback("GigabitEthernet1/0/1", "10.0.0.1"),
             lambda: changes.build_loopback("Loopback100", "10.0.0.300"),
             lambda: changes.build_banner("hi ^ there"),
             lambda: changes.build_change({"type": "reload"}),
@@ -85,8 +85,11 @@ class MockSessionTests(unittest.TestCase):
             device.edit(c.payload)
         config = parser.xml_to_dict(device.running_xml())
         self.assertIsNone(parser.resolve(config, "interfaces/interface[name=Loopback100]"))
-        self.assertEqual(parser.resolve(
-            config, "interfaces/interface[name=TenGigabitEthernet1/0/1]/description"), "Access port")
+        self.assertIsNone(parser.resolve(
+            config, "interfaces/interface[name=GigabitEthernet1/0/1]/description"))
+        self.assertIsNone(parser.resolve(config, "native/banner/motd/banner"))
+        for c in changes.load_request(REVERT).changes:
+            self.assertTrue(changes.verify(c, config)[0], c.title)
 
     def test_delete_missing_entry_fails(self):
         device = MockSession(read(SAMPLE))
@@ -221,7 +224,7 @@ class ParserTests(unittest.TestCase):
     def test_summary_of_sample(self):
         summary = parser.summarize(parser.xml_to_dict(read(SAMPLE)))
         self.assertEqual(summary["hostname"], "MNL-SW-01")
-        self.assertIn("TenGigabitEthernet1/0/1", [i["name"] for i in summary["interfaces"]])
+        self.assertIn("GigabitEthernet1/0/1", [i["name"] for i in summary["interfaces"]])
         self.assertEqual(parser.resolve(parser.xml_to_dict(read(SAMPLE)),
                                         "interfaces/interface[name=Loopback0]/ipv4/address/ip"),
                          "10.255.255.1")

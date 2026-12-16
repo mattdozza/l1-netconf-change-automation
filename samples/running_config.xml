@@ -46,7 +46,7 @@
       </ipv4>
     </interface>
     <interface>
-      <name>TenGigabitEthernet1/0/1</name>
+      <name>GigabitEthernet1/0/1</name>
       <description>Access port</description>
       <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:ethernetCsmacd</type>
       <enabled>true</enabled>

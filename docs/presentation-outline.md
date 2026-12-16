@@ -20,7 +20,7 @@ Project Activity 5: Network Programmability and Automation. Target length: about
 
 - Show `changes/l1_request.yaml`: the change request an L1 SE fills in.
 - The three changes and why they were chosen:
-  1. Interface description on TenGigabitEthernet1/0/1: the most common L1 request, and it never interrupts traffic.
+  1. Interface description on GigabitEthernet1/0/1: the most common L1 request, and it never interrupts traffic.
   2. Loopback100 with 10.100.100.1/32: a common service-test request; it is virtual, so it is safe.
   3. MOTD banner with a maintenance notice: shows the Cisco vendor YANG model as well as the IETF models.
 - Guardrails: three change types only; management interface and Loopback0 are protected; inputs are validated.

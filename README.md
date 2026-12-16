@@ -34,7 +34,7 @@ Defined in `changes/l1_request.yaml`:
 
 | # | Change | YANG model | Node |
 | --- | --- | --- | --- |
-| 1 | Description on `TenGigabitEthernet1/0/1` | `ietf-interfaces` (RFC 8343) | `interfaces/interface/description` |
+| 1 | Description on `GigabitEthernet1/0/1` | `ietf-interfaces` (RFC 8343) | `interfaces/interface/description` |
 | 2 | New `Loopback100` with `10.100.100.1/32` | `ietf-interfaces` + `ietf-ip` (RFC 8344) | `interface/ipv4/address` |
 | 3 | MOTD banner with a maintenance notice | `Cisco-IOS-XE-native` | `native/banner/motd/banner` |
 
@@ -43,7 +43,7 @@ ticket: INC-1042
 requested_by: L1 SE Crizza Malang
 changes:
   - type: interface_description
-    interface: TenGigabitEthernet1/0/1
+    interface: GigabitEthernet1/0/1
     description: ACME Corp - Floor 3 - Desk 12
   - type: loopback
     interface: Loopback100
